@@ -15,6 +15,7 @@ It is the VOICEVOX counterpart of `voicepeak-cli` (`vpsay`): presets, auto-play 
 - `mise exec cmake@4.4.3 -- cargo test`
 - `mise exec cmake@4.4.3 -- cargo clippy --all-targets`
 - `cargo fmt`
+- CI (`.github/workflows/ci.yml`) runs check/fmt/clippy/test on Linux and builds on Linux x64/arm64 and macOS; Windows is not supported
 
 Runtime assets (ONNX Runtime, Open JTalk dictionary, VVM models) live in `~/.local/share/vvsay` (see README). Tests do not need them; manual runs do.
 
@@ -41,3 +42,10 @@ Library + binary crate, no `mod.rs`:
 - The downloader may install a different ONNX Runtime version than `Onnxruntime::LIB_RECOMMENDED_VERSIONED_FILENAME`; the library is found by prefix.
 - **Terms of use in `--setup`**: by default stdin is passed through to the downloader and the user answers (piping answers in is allowed by the official downloader; do not block it). `--accept-terms` answers "y" itself; the downloader's pager reads keys from the terminal even with piped stdin, so stdout is piped through vvsay (minus prints the text instead of paging when stdout is not a TTY). The re-download confirmation reads stdin byte by byte so piped answers for the downloader are not consumed. When bumping `voicevox_core`, update `DOWNLOADER_VERSION` and the SHA-256 table in `src/setup.rs` (digests are on the GitHub release) and the manual URLs in the READMEs.
 - Parallel synthesis was measured and rejected: ONNX Runtime already uses all cores (~10% gain at the cost of loading the model per synthesizer).
+- **Sentence splitting**: half-width `.`, `!` and `?` end a sentence only before whitespace or the end of the text, so that `0.5` or `v0.9.0` is synthesized in one piece; full-width endings and line breaks always do. `vpsay` uses the same rule.
+
+## Release
+
+- Record changes in `CHANGELOG.md` (Keep a Changelog).
+- vvsay is not published to crates.io: `voicevox_core` is only available from git, and crates.io rejects git dependencies (`publish = false`). Publish it there if `voicevox_core` is ever released on crates.io.
+- When CI succeeds on a push to `main` and the pushed commit has a `vX.Y.Z` tag matching `Cargo.toml` (push the tag together with the commit, e.g. `git push --atomic origin main vX.Y.Z`), `.github/workflows/release.yml` creates a GitHub Release with binaries for macOS arm64 and Linux x64/arm64. Pushing a tag on its own triggers nothing. Linux binaries are built in a Debian 12 container for an older glibc; the macOS binary targets macOS 13.

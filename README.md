@@ -25,7 +25,7 @@
 ## Installation
 
 ```bash
-cargo install --git https://github.com/petamorikei/voicevox-cli
+cargo install --git https://github.com/petamorikei/voicevox-cli --locked
 ```
 
 or from a local clone:
@@ -35,6 +35,8 @@ cargo install --path .
 ```
 
 `voicevox_core` is not published on crates.io, so this tool is installed from git rather than from crates.io.
+
+Prebuilt binaries for macOS (Apple silicon) and Linux (x64, arm64) are attached to each [GitHub Release](https://github.com/petamorikei/voicevox-cli/releases); they do not need Rust, a C++ compiler or CMake. The macOS binary is not signed: if macOS refuses to run it, run `xattr -d com.apple.quarantine vvsay`.
 
 ### Downloading VOICEVOX CORE assets
 

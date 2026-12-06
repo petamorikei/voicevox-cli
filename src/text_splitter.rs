@@ -1,5 +1,7 @@
 const SENTENCE_ENDINGS: [char; 7] = ['。', '！', '？', '.', '!', '?', '\n'];
 const CLOSING_CHARS: [char; 8] = ['」', '』', '）', ')', '】', '"', '\'', '”'];
+/// Endings that end a sentence wherever they appear.
+const FULL_WIDTH_ENDINGS: [char; 3] = ['。', '！', '？'];
 
 /// Splits text into sentences so that each one can be synthesized and played independently.
 /// Sentences are never split in the middle, so that intonation is predicted from the whole
@@ -14,24 +16,28 @@ pub fn split_text(text: &str) -> Vec<String> {
 }
 
 fn split_into_sentences(text: &str) -> Vec<String> {
+    let chars: Vec<char> = text.chars().collect();
     let mut sentences = Vec::new();
     let mut current_sentence = String::new();
-    let mut chars = text.chars().peekable();
+    let mut i = 0;
 
-    while let Some(ch) = chars.next() {
+    while i < chars.len() {
+        let ch = chars[i];
         current_sentence.push(ch);
+        i += 1;
 
         if SENTENCE_ENDINGS.contains(&ch) {
             // Keep closing brackets/quotes with the sentence they close.
-            while let Some(&next) = chars.peek() {
-                if CLOSING_CHARS.contains(&next) || SENTENCE_ENDINGS.contains(&next) {
-                    current_sentence.push(next);
-                    chars.next();
-                } else {
-                    break;
-                }
+            let start = i - 1;
+            while i < chars.len()
+                && (CLOSING_CHARS.contains(&chars[i]) || SENTENCE_ENDINGS.contains(&chars[i]))
+            {
+                current_sentence.push(chars[i]);
+                i += 1;
             }
-            sentences.push(std::mem::take(&mut current_sentence));
+            if ends_sentence(&chars[start..i], chars.get(i)) {
+                sentences.push(std::mem::take(&mut current_sentence));
+            }
         }
     }
 
@@ -40,6 +46,15 @@ fn split_into_sentences(text: &str) -> Vec<String> {
     }
 
     sentences
+}
+
+/// Whether a run of sentence endings and closing brackets ends the sentence. Full-width endings
+/// and line breaks always do; half-width ones only before whitespace or the end of the text, so
+/// that "0.5" or "v0.9.0" is not split.
+fn ends_sentence(run: &[char], next: Option<&char>) -> bool {
+    run.iter()
+        .any(|c| FULL_WIDTH_ENDINGS.contains(c) || *c == '\n')
+        || next.is_none_or(|c| c.is_whitespace())
 }
 
 #[cfg(test)]
@@ -78,5 +93,18 @@ mod tests {
         let part = "あ".repeat(60);
         let text = format!("{part}、{part}、{part}。");
         assert_eq!(split_text(&text), [text]);
+    }
+
+    #[test]
+    fn half_width_endings_end_sentences_only_before_whitespace() {
+        assert_eq!(split_text("0.5秒待つ"), ["0.5秒待つ"]);
+        assert_eq!(split_text("v0.9.0です"), ["v0.9.0です"]);
+        assert_eq!(split_text("e.g. これ"), ["e.g.", "これ"]);
+        assert_eq!(split_text("Hello. World!"), ["Hello.", "World!"]);
+        assert_eq!(split_text("Hello.\nWorld"), ["Hello.", "World"]);
+        assert_eq!(
+            split_text("「Yes.」と言った。次"),
+            ["「Yes.」と言った。", "次"]
+        );
     }
 }

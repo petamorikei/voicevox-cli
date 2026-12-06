@@ -25,7 +25,7 @@
 ## インストール
 
 ```bash
-cargo install --git https://github.com/petamorikei/voicevox-cli
+cargo install --git https://github.com/petamorikei/voicevox-cli --locked
 ```
 
 ローカルのクローンからは次のとおりです。
@@ -35,6 +35,8 @@ cargo install --path .
 ```
 
 `voicevox_core` が crates.io で公開されていないため、crates.io ではなく git からインストールします。
+
+macOS（Appleシリコン）とLinux（x64、arm64）向けのビルド済みの実行ファイルを、各[GitHub Release](https://github.com/petamorikei/voicevox-cli/releases)に添付しています。こちらはRust、C++コンパイラ、CMakeがなくても使えます。macOS向けの実行ファイルは署名していないので、実行を拒否された場合は`xattr -d com.apple.quarantine vvsay`を実行してください。
 
 ### VOICEVOX CORE の実行ファイル類のダウンロード
 
